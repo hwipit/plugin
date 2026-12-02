@@ -78,10 +78,17 @@ PROJECT_HASH=${PROJECT_HASH%% *}
 ONCE_FILES=("$HWIP_STATE_DIR/approveonce-$PROJECT_HASH-"*)
 if [ -f "${ONCE_FILES[0]}" ]; then
     SESSION_ID=$(hwip_session_id "$INPUT")
-    if [ -n "$SESSION_ID" ] && ONCE_HASH=$(hwip_command_hash "$(hwip_command_body "$INPUT")") \
-        && hwip_approve_once_take "$HWIP_STATE_DIR/approveonce-$PROJECT_HASH-$SESSION_ID" "$ONCE_HASH"; then
-        hwip_hook_decision allow "Approved from the user's phone after auto mode blocked it (this exact command, once)."
-        exit 0
+    if [ -n "$SESSION_ID" ]; then
+        ONCE_FILE="$HWIP_STATE_DIR/approveonce-$PROJECT_HASH-$SESSION_ID"
+        if ONCE_HASH=$(hwip_command_hash "$(hwip_command_body "$INPUT")") \
+            && hwip_approve_once_take "$ONCE_FILE" "$ONCE_HASH"; then
+            hwip_hook_decision allow "Approved from the user's phone after auto mode blocked it (this exact command, once)."
+            exit 0
+        fi
+        if hwip_approve_retry_take "$ONCE_FILE"; then
+            hwip_hook_decision allow "Approved from the user's phone after auto mode blocked it (the retry right after the approval, once)."
+            exit 0
+        fi
     fi
 fi
 

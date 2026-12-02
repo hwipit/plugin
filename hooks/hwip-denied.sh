@@ -15,8 +15,10 @@
 # exact command for one use (gate.sh `hwip_approve_once_put`, 10 minutes) and
 # answers `retry`. The retry runs hwip-approve.sh first, which takes that record
 # and answers `allow` — and a PreToolUse allow decides the call before the
-# classifier sees it (measured 2026-11-21, Claude Code 2.1.330). A retry that
-# changes the command text by one byte matches nothing and is judged afresh.
+# classifier sees it (measured 2026-11-21, Claude Code 2.1.330). A retry with
+# other text passes too when it is the session's next call within the retry
+# window (gate.sh `HWIP_APPROVE_RETRY_SEC`): the model seldom resends the
+# command byte for byte. Later than that, a changed command is judged afresh.
 #
 # WHEN. Not at the terminal: a user there re-authorizes by typing, and a phone
 # round trip would stall the session for no one. Anything but Run it → the

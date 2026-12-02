@@ -92,6 +92,8 @@ auto mode 분류기는 사용자가 입력한 메시지만 동의로 치고 툴 
 묻는다. Run it 이면 그 명령 문자열의 sha256 을 `approveonce-<hash>-<session_id>` 에 1회·10분짜리로 적고
 `retry: true` 를 답한다. 모델의 재시도는 hwip-approve.sh 가 그 줄을 소비해 `allow` 로 통과시킨다
 (PreToolUse allow 는 분류기보다 먼저 결정한다 — 2026-11-21 실측). opt-in(`approve on`)과 무관하다.
+모델은 명령을 바이트 그대로 다시 보내는 일이 드물어(2.1.331 부터 재시도 안내가 "사용자가 요청했으면"이라 폰 탭을 모른다),
+탭 뒤 90초 안의 그 세션 다음 Bash 호출은 문자열이 달라도 한 번 통과한다(`hwip_approve_retry_take`). SessionStart 룰이 재시도 안내의 뜻(그대로 다시 보내라)을 알려 준다.
 
 ### UserPromptSubmit Hook (hwip-remote.sh)
 
@@ -135,7 +137,7 @@ subagent 의 호출(`agent_id` 있음)은 마크를 읽지도 쓰지도 않는�
 |------|------|------|----------|
 | hwip_notify | 알림 전송 | fire & forget | HWIP_API_KEY 또는 config 파일 |
 | hwip_ask | 선택지+텍스트 (actions 없으면 텍스트만) | blocking (응답 대기) | + HWIP_HOOK_ID (또는 config 파일) |
-| hwip_clipboard | 클립보드 복사 | fire & forget | HWIP_API_KEY 또는 config 파일 |
+| hwip_clipboard | 클립보드 말풍선 전송(앱에서 탭하면 복사) | fire & forget | HWIP_API_KEY 또는 config 파일 |
 | hwip_file | 파일 전송 | fire & forget | HWIP_API_KEY 또는 config 파일 |
 | hwip_list | 알림 목록 | read only | HWIP_API_KEY 또는 config 파일 |
 | hwip_dismiss | 알림 읽음 | fire & forget | HWIP_API_KEY 또는 config 파일 |

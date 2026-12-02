@@ -969,3 +969,20 @@ hwip_approve_once_take() {
     [ -f "$1" ] || return 1
     hwip_approve_once_rewrite "$1" "$2" 0
 }
+
+# Since Claude Code 2.1.331 the retry note only says "if the user asked for what
+# this call does, make it again"; the phone tap is invisible to the model, so it
+# seldom resends the approved command byte for byte. For this long after the
+# tap, the session's next call passes whatever its text.
+HWIP_APPROVE_RETRY_SEC=90
+
+# hwip_approve_retry_take <file> — rc 0 when the newest line of <file> is no
+# older than HWIP_APPROVE_RETRY_SEC; that line is removed. Try
+# hwip_approve_once_take first: an exact match spends the line it matches.
+hwip_approve_retry_take() {
+    [ -f "$1" ] || return 1
+    local last
+    last=$(tail -n 1 "$1" 2>/dev/null)
+    hwip_stamp_fresh "${last%% *}" "$HWIP_APPROVE_RETRY_SEC" || return 1
+    hwip_approve_once_rewrite "$1" "${last#* }" 0
+}

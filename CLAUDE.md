@@ -28,7 +28,7 @@ Ask the user with quick-reply buttons AND a text input field combined. Blocks un
 - Free-text only (commit message, value) — omit `actions`
 
 ### hwip_clipboard
-Copy text to the user's device clipboard.
+Send text that the user copies with one tap: it lands as a clipboard bubble in the Hwip app, and tapping the bubble puts it on the phone's clipboard. Nothing is copied before that tap, so tell the user to tap it — never report the text as already copied.
 
 ### hwip_file
 Send files to the user's device — `filePath` for anything on disk (images, PDFs,

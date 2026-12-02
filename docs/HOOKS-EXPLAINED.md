@@ -517,7 +517,12 @@ The retry reaches the Approve hook first, which takes that line and answers
 (measured 2026-11-21, Claude Code 2.1.330). One use, within 10 minutes
 (`HWIP_APPROVE_ONCE_TTL_SEC`), the exact command text in the same session, and
 regardless of `/hwip-mode approve` — the opt-in governs the pattern gate, not
-this. A retry that changes one byte is judged afresh.
+this. The model seldom resends the command byte for byte (since Claude Code
+2.1.331 the retry note only says to retry "if the user asked for" the call, and
+the phone tap is invisible to it), so the session's next Bash call within 90 s
+of the tap (`HWIP_APPROVE_RETRY_SEC`) passes whatever its text, once. Past that
+window a changed command is judged afresh. The SessionStart rules tell the
+model what the retry note means: resend the call unchanged.
 
 **Keep blocked, timeout, unreachable server, unwritable state dir:** no record,
 no retry — the denial stands.

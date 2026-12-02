@@ -2,9 +2,10 @@
 # Fixture-based tests for hooks/hwip-denied.sh (PermissionDenied) and the
 # one-use approval it hands to hooks/hwip-approve.sh (PreToolUse).
 #
-# The rows that matter most: an approval passes only the exact command, only in
-# the asking session, only once, and only fresh — and nothing is asked of a
-# user who is at the terminal.
+# The rows that matter most: an approval passes only in the asking session, only
+# once, and only fresh — the exact command for 10 minutes, any next call for the
+# 90 s right after the tap — and nothing is asked of a user who is at the
+# terminal.
 #
 # The `hwip` CLI is stubbed, so no push is ever sent.
 
@@ -118,14 +119,24 @@ OUT=$(run "$APPROVE" "$(pre_input "$MERGE")")
 assert "a second run is not allowed"    silent
 
 echo
-echo "[the approval is bound to the command and the session]"
+echo "[an edited retry right after Run it passes once — the model seldom resends it byte for byte]"
 reset_state; no_presence
 stub_ask '{"answered":true,"actionId":"run"}'
 OUT=$(run "$DENIED" "$(denied_input "$MERGE")")
-OUT=$(run "$APPROVE" "$(pre_input "$MERGE --admin")")
-assert_not "a changed command is not allowed"   allowed
 OUT=$(run "$APPROVE" "$(pre_input "$MERGE" sess-b)")
 assert_not "another session is not allowed"     allowed
+OUT=$(run "$APPROVE" "$(pre_input "$MERGE --admin")")
+assert "the next call of the session is allowed" allowed
+OUT=$(run "$APPROVE" "$(pre_input "$MERGE")")
+assert_not "that spent the approval"            allowed
+
+echo
+echo "[past the retry window only the exact command passes]"
+reset_state; no_presence
+H=$(printf '%s' "$MERGE" | shasum -a 256 | cut -d' ' -f1)
+printf '%s %s\n' "$(( $(date +%s) - 200 ))" "$H" > "$(once_file)"
+OUT=$(run "$APPROVE" "$(pre_input "$MERGE --admin")")
+assert_not "a changed command is not allowed"   allowed
 OUT=$(run "$APPROVE" "$(pre_input "$MERGE")")
 assert "the original still passes once"         allowed
 
