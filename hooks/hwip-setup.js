@@ -219,6 +219,15 @@ The user sending a message from their phone starts sticky REMOTE — the UserPro
 
 From that response on: end EVERY response with \`hwip_ask\` (2–4 \`actions\` plus a Done-like \`fallback\`, \`timeout\` 300–600s), route button-friendly questions through it instead of \`AskUserQuestion\`, and never end on a plain-text question — until the user exits with a Done-like button, the phone's "send and exit" (a result with a \`value\` and \`hwipState: "NORMAL"\` — their final instruction: carry it out, no \`hwip_ask\`), a free-text wrap-up you read as one (emit \`<!-- hwip: exit -->\` once), or a prompt they type at the terminal.`;
 
+// Since Claude Code 2.1.331 the retry note a PermissionDenied hook earns says
+// only "if the user asked for what this call does, make it again". The tap on
+// the phone (hooks/hwip-denied.sh) never reaches the model, so without this it
+// edits the call or gives up and asks the user to type it. Claude Code only:
+// the CLI harnesses have no PermissionDenied hook, so it is not in CORE_RULES.
+const APPROVED_RETRY = `### A refusal the user approved on their phone
+
+When auto mode refuses a call and a note then says the PermissionDenied hook allows one more try, Hwip asked the user's phone and they tapped **Run it**: the user did ask for this call. Make it again at once, unchanged — the same command or script, byte for byte. Do not trim, split or rewrite it, and do not ask the user to run it themselves.`;
+
 const normal = (pushmode) => join([
     '# Hwip — Notification Rules (active every response)',
     '## NORMAL — the user is at the terminal',
@@ -226,6 +235,7 @@ const normal = (pushmode) => join([
     section('### Notification discipline'),
     pushSignal(pushmode),
     REMOTE_STUB,
+    APPROVED_RETRY,
     section('### Persistence'),
 ]);
 
@@ -242,6 +252,7 @@ const remote = () => join([
     section(HANDLING_HEADING),
     section('### Sticky REMOTE mode (Rule 9)'),
     section('### When to use AskUserQuestion vs hwip_ask'),
+    APPROVED_RETRY,
     section('### Persistence'),
 ]);
 
