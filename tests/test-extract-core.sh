@@ -62,10 +62,12 @@ const c = extractCore();
 process.stdout.write(c.hookDriven + "\n" + c.ruleOnly);
 ' "$EXTRACTOR") || { echo "extractor failed" >&2; exit 1; }
 
-core_has() { printf '%s' "$CORES" | grep -qF "$1"; }
+# Here-strings, not `printf | grep -q`: under pipefail grep -q exits at the first
+# match, printf takes SIGPIPE, and a match reads as a miss.
+core_has() { grep -qF -- "$1" <<<"$CORES"; }
 # Word-boundary variant: "dial" as a bare substring would also fire on a
 # legitimate future "dialog", and a false red here reads like a real one.
-core_has_re() { printf '%s' "$CORES" | grep -qE "$1"; }
+core_has_re() { grep -qE -- "$1" <<<"$CORES"; }
 
 echo "── extracted core: no dangling references to sliced-out mechanisms ──"
 assert_not "no Push Signal reference"    core_has "Push Signal"

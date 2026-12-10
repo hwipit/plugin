@@ -71,7 +71,7 @@ start() { # start <sid> [ENV=val ...] — a SessionStart for that session
       | env -i HOME="$WORK/home" PATH="$PATH" XDG_STATE_HOME="$STATE" CLAUDE_PROJECT_DIR="$PROJECT" \
         HWIP_API_KEY=test-key HWIP_HOOK_ID=test-hook "$@" node "$SETUP_SCRIPT" >/dev/null 2>&1
 }
-has() { printf '%s' "$OUT" | grep -qF -- "$1"; }
+has() { grep -qF -- "$1" <<<"$OUT"; }
 
 echo "[registration]"
 assert "plugin.json routes hwip_ask results to the hook" \

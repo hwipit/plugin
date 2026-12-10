@@ -60,7 +60,7 @@ run_mode_raw() {
 }
 run_mode() { run_mode_raw "$PROJECT" "$*"; }
 
-out_has()   { printf '%s' "$OUT" | grep -qF -- "$1"; }
+out_has()   { grep -qF -- "$1" <<<"$OUT"; }
 out_lacks() { ! out_has "$1"; }
 rc_is()     { [ "$RC" -eq "$1" ]; }
 file_is()   { [ -f "$1" ] && [ "$(cat "$1")" = "$2" ]; }
