@@ -67,7 +67,7 @@ assert_eq "hwip on PATH → hwip mcp" "hwip mcp" "$OUT"
 PIN=$(sed -n 's/^HWIP_CLI_VERSION=//p' "$SCRIPT_DIR/../scripts/hwip-mcp.sh")
 GATE_PIN=$(sed -n 's/^HWIP_CLI_PIN=//p' "$SCRIPT_DIR/../hooks/gate.sh")
 TOTAL=$((TOTAL + 1))
-if printf '%s' "$PIN" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+if grep -qE '^[0-9]+\.[0-9]+\.[0-9]+$' <<<"$PIN"; then
     echo "  ✓ the npx pin is an exact version ($PIN)"; PASS=$((PASS + 1))
 else
     echo "  ✗ the npx pin is an exact version (got '$PIN')"; FAIL=$((FAIL + 1)); FAILED_TESTS+=("exact pin")

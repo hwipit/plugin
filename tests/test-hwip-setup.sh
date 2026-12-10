@@ -78,13 +78,13 @@ run_hook() {
       | jq -r '.hookSpecificOutput.additionalContext // empty'
 }
 
-ctx_has()     { printf '%s' "$CTX" | grep -qF -- "$1"; }
+ctx_has()     { grep -qF -- "$1" <<<"$CTX"; }
 ctx_min_len() { [ "${#CTX}" -ge "$1" ]; }
 ctx_max_len() { [ "${#CTX}" -le "$1" ]; }
 ctx_inline()  { ctx_max_len "$INLINE_CEILING"; }
 # The branch/doc-only markers are how CORE_RULES.md carries text for more than
 # one state; the hook resolves them and none may reach the model.
-ctx_no_markers() { ! printf '%s' "$CTX" | grep -qE '<!-- /?hwip-(branch|doc-only)'; }
+ctx_no_markers() { ! grep -qE '<!-- /?hwip-(branch|doc-only)' <<<"$CTX"; }
 
 # ── tests ──────────────────────────────────────────────────────────────────
 
