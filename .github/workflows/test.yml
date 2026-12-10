@@ -46,3 +46,6 @@ jobs:
 
       - name: Validate rules-sync contract
         run: node scripts/lint-rules-sync.js
+
+      - name: Check agent context budget
+        run: node scripts/context-budget.js
