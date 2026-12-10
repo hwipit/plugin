@@ -129,22 +129,31 @@ const parseSkillDescription = (markdown, fileLabel) => {
             body = out.join('');
         }
 
+        if (!body.trim()) {
+            throw new Error(`Empty "description" in frontmatter of ${fileLabel}`);
+        }
         if (chomp === '-') return body;
         if (chomp === '+') return body + '\n'.repeat(1 + trailingBlanks);
-        return body === '' ? '' : body + '\n';
+        return body + '\n';
     }
 
     // Quoted single-line scalar
     if ((rawValue.startsWith('"') && rawValue.endsWith('"')) ||
         (rawValue.startsWith("'") && rawValue.endsWith("'"))) {
+        let val;
         if (rawValue.startsWith('"')) {
             try {
-                return JSON.parse(rawValue);
+                val = JSON.parse(rawValue);
             } catch {
-                return rawValue.slice(1, -1);
+                val = rawValue.slice(1, -1);
             }
+        } else {
+            val = rawValue.slice(1, -1).replace(/''/g, "'");
         }
-        return rawValue.slice(1, -1).replace(/''/g, "'");
+        if (!val.trim()) {
+            throw new Error(`Empty "description" in frontmatter of ${fileLabel}`);
+        }
+        return val;
     }
 
     // Plain scalar (possibly spanning indented continuation lines)
@@ -362,7 +371,7 @@ const compareBudgets = (measuredEntries, baselineEntries) => {
     for (const key of Object.keys(measuredEntries).sort()) {
         const cur = measuredEntries[key];
         const base = baselineEntries[key];
-        if (!(key in baselineEntries)) {
+        if (!Object.prototype.hasOwnProperty.call(baselineEntries, key)) {
             grown.push({
                 key,
                 baselineBytes: 0,
@@ -379,7 +388,7 @@ const compareBudgets = (measuredEntries, baselineEntries) => {
             throw new Error(`Invalid baseline entry for "${key}": expected non-negative integer "bytes"`);
         }
         const deltaBytes = cur.bytes - base.bytes;
-        const baseTokens = typeof base.approxTokens === 'number' ? base.approxTokens : approxTokens(base.bytes);
+        const baseTokens = approxTokens(base.bytes);
         const deltaTokens = cur.approxTokens - baseTokens;
         if (deltaBytes > 0) {
             grown.push({
@@ -408,10 +417,10 @@ const compareBudgets = (measuredEntries, baselineEntries) => {
     }
 
     for (const key of Object.keys(baselineEntries).sort()) {
-        if (!(key in measuredEntries)) {
+        if (!Object.prototype.hasOwnProperty.call(measuredEntries, key)) {
             const base = baselineEntries[key];
             const baseBytes = base && typeof base.bytes === 'number' ? base.bytes : 0;
-            const baseTokens = base && typeof base.approxTokens === 'number' ? base.approxTokens : approxTokens(baseBytes);
+            const baseTokens = approxTokens(baseBytes);
             removed.push({ key, baselineBytes: baseBytes, baselineTokens: baseTokens });
         }
     }
