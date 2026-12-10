@@ -331,6 +331,10 @@ Reverses `hwip install` everywhere — MCP entries, hooks, and rule files. It on
 - [docs/CORE_RULES.md](./docs/CORE_RULES.md) — the authoritative behavioral rules injected at session start
 - [docs/HOOKS-EXPLAINED.md](./docs/HOOKS-EXPLAINED.md) — what each hook does and why
 
+## Context budget
+
+Every hook `additionalContext` branch (`SessionStart`, `UserPromptSubmit`, `PostToolUse`), every `skills/*/SKILL.md` description, `docs/CORE_RULES.md`, and `CLAUDE.md` are tracked in `scripts/context-budget.json` (UTF-8 bytes and approximate tokens at ~4 bytes/token). CI runs `node scripts/context-budget.js` and fails if any tracked entry grows or a new entry is added without updating the baseline. When a prompt or description intentionally needs more text, run `node scripts/context-budget.js --update` and commit `scripts/context-budget.json` in the same PR so reviewers can see the exact byte and token delta.
+
 ## License
 
 Apache 2.0

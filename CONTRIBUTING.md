@@ -20,6 +20,7 @@ cd plugin
 bash tests/run-all.sh             # every suite under tests/
 bash tests/test-hwip-stop.sh      # or one suite at a time
 node scripts/lint-rules-sync.js   # validate the rules-sync contract
+node scripts/context-budget.js    # check session-resident agent context budget
 shellcheck -S warning -s bash hooks/*.sh scripts/*.sh tests/*.sh   # CI runs this too
 ```
 

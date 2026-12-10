@@ -1,0 +1,77 @@
+{
+  "tokenDivisor": 4,
+  "entries": {
+    "doc:CLAUDE.md": {
+      "bytes": 10091,
+      "approxTokens": 2523
+    },
+    "doc:CORE_RULES.md": {
+      "bytes": 14616,
+      "approxTokens": 3654
+    },
+    "hook:PostToolUse:ask-result": {
+      "bytes": 669,
+      "approxTokens": 168
+    },
+    "hook:SessionStart:muted": {
+      "bytes": 228,
+      "approxTokens": 57
+    },
+    "hook:SessionStart:normal-normal": {
+      "bytes": 3408,
+      "approxTokens": 852
+    },
+    "hook:SessionStart:normal-quiet": {
+      "bytes": 2904,
+      "approxTokens": 726
+    },
+    "hook:SessionStart:one-way-normal": {
+      "bytes": 1287,
+      "approxTokens": 322
+    },
+    "hook:SessionStart:one-way-quiet": {
+      "bytes": 1403,
+      "approxTokens": 351
+    },
+    "hook:SessionStart:remote": {
+      "bytes": 7166,
+      "approxTokens": 1792
+    },
+    "hook:SessionStart:unconfigured": {
+      "bytes": 256,
+      "approxTokens": 64
+    },
+    "hook:UserPromptSubmit:keyboard-exit": {
+      "bytes": 414,
+      "approxTokens": 104
+    },
+    "hook:UserPromptSubmit:phone-first": {
+      "bytes": 3385,
+      "approxTokens": 847
+    },
+    "hook:UserPromptSubmit:phone-one-way": {
+      "bytes": 586,
+      "approxTokens": 147
+    },
+    "hook:UserPromptSubmit:phone-repeat": {
+      "bytes": 522,
+      "approxTokens": 131
+    },
+    "skill:hwip-auto:description": {
+      "bytes": 314,
+      "approxTokens": 79
+    },
+    "skill:hwip-config:description": {
+      "bytes": 79,
+      "approxTokens": 20
+    },
+    "skill:hwip-mode:description": {
+      "bytes": 218,
+      "approxTokens": 55
+    },
+    "skill:hwip:description": {
+      "bytes": 240,
+      "approxTokens": 60
+    }
+  }
+}
