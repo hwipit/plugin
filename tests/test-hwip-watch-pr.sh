@@ -30,6 +30,7 @@ cat > "$STUB/hwip" <<EOF
 # The support probe; STUB_OLD is a CLI from before \`watch-pr\`, which prints every
 # command's usage and exits 0.
 if [ "\$2" = --help ]; then
+    [ -n "\${STUB_MUTE:-}" ] && exit 124
     [ -n "\${STUB_OLD:-}" ] && echo "Usage: hwip <command>" || echo "Usage: hwip watch-pr [<number|url|branch>]"
     exit 0
 fi
@@ -181,6 +182,8 @@ no_watch_pr() {
 }
 run "gh pr create" "$URL" STUB_OLD=1
 assert "an installed hwip without watch-pr → says to update, starts nothing" no_watch_pr
+run "gh pr create" "$URL" STUB_MUTE=1
+assert "a look that times out with no answer still watches" started
 run "gh pr create" "$URL" PATH="$NPX_ONLY"
 PIN=$(sed -n 's/^HWIP_CLI_PIN=//p' "$GATE")
 npx_argv() { wait_for "$WORK/npx-argv" && [ "$(cat "$WORK/npx-argv")" = "$(printf '%s\n' -y "@hwip/cli@$PIN" watch-pr "$URL")" ]; }

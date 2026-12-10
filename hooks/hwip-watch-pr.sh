@@ -83,7 +83,8 @@ known_host() {
 if command -v hwip >/dev/null 2>&1; then
     hwip_cli_command 2
     case "$("${HWIP_CLI[@]}" watch-pr --help 2>&1)" in
-        *"Usage: hwip watch-pr"*) ;;
+        # No answer (a timeout) is not a "no": watch, and let the log tell.
+        '' | *"Usage: hwip watch-pr"*) ;;
         *)
             jq -n '{systemMessage: "hwip: not watching the pull request — the installed hwip has no watch-pr. Update: npm i -g @hwip/cli"}'
             exit 0
