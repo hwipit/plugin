@@ -15,6 +15,7 @@ The plugin installs these hooks (`.claude-plugin/plugin.json`), which fire autom
 | **Stop** | Response ends | hwip-stop.sh | Send completion notification if work was done |
 | **PreToolUse** (Ask) | Before AskUserQuestion | hwip-ask.sh | Send notification when Claude asks user a question |
 | **PreToolUse** (Approve) | Before Bash | hwip-approve.sh | Opt-in: hold a hard-to-undo command until the user approves it from the phone; also passes a command the phone approved after an auto mode denial |
+| **PostToolUse** (Watch PR) | After Bash | hwip-watch-pr.sh | After a `gh pr create`, start a detached `hwip watch-pr` on a pull request you just opened |
 | **PermissionDenied** | Auto mode denied a Bash call | hwip-denied.sh | Away or in REMOTE: ask the phone whether to run the blocked command anyway |
 | **UserPromptSubmit** | Prompt submitted | hwip-remote.sh | Flag phone-sent (and agent-sent) messages, and hold sticky REMOTE mode across later turns (ADR-0002) |
 | **herdr** | SessionStart · UserPromptSubmit · Stop · Notification · Pre/PostToolUse · SessionEnd | hwip-herdr.sh | Report `working`/`idle`/`blocked` to [herdr](https://herdr.dev) for a `hwip cc` session — no-op outside one |
@@ -526,6 +527,46 @@ model what the retry note means: resend the call unchanged.
 
 **Keep blocked, timeout, unreachable server, unwritable state dir:** no record,
 no retry — the denial stands.
+
+---
+
+## Watch PR Hook (hwip-watch-pr.sh)
+
+**When it runs:** PostToolUse, matcher `Bash`. It looks further only when the
+command mentions `gh … pr create` and its output has a line that is a pull request
+URL, as `gh` prints it, on `github.com`, the `GH_HOST` host or a host in `gh`'s
+`hosts.yml`.
+
+**What it does:** for each such URL (three at most) it starts a detached process,
+its output appended to `watch-pr-<cksum of url>.log` in the state directory, and
+shows a one-line `systemMessage` with that path. Nothing is added to the model's
+context. The process asks GitHub who opened the pull request and when
+(`gh pr view --json author,createdAt`), and becomes `hwip watch-pr <url>` only when
+the signed-in `gh` account opened it within the last 10 minutes; otherwise it logs
+`not watching` and exits. So the command string never has to be parsed: a mention,
+a dry run or someone else's pull request in the output ends there.
+
+The watcher is not bounded and not tracked: it exits when the pull request is
+merged or closed, outlives the session, and does not survive a reboot. A second
+watcher on the same pull request exits at once on the CLI's lock. The log says why
+a watcher stopped.
+
+**Which session gets the fix:** no `--to` is passed, so the CLI picks the tmux agent
+session it inherited. Outside one, events arrive as notifications only.
+
+**Starts nothing when:** `HWIP_WATCH_PR` is `0`/`off`/`false`/`no`, the project is
+muted, no hook id is configured, `jq` is missing, or the session is headless
+(`claude -p`, Agent SDK).
+
+**Mute and `HWIP_WATCH_PR` are read when a watch starts.** A watcher already
+running keeps asking until its pull request closes; stop it with
+`pkill -f 'watch-pr https://'`.
+
+**Known gaps:** a `GH_TOKEN=…` or `GH_HOST=…` written in front of the command does
+not reach the hook, a command that goes on for more than 10 minutes after
+creating the pull request is too late, a command run in the background has printed
+no URL yet, and a pull request opened by another route (web, `gh api`, an MCP
+tool) is not seen.
 
 ---
 

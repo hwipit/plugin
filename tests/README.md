@@ -102,6 +102,17 @@ Wall-clock cases, so the suite sleeps for real (~25 s): a stub `tmux` that answe
 | `at the terminal` / `in REMOTE` | Nobody is asked at the terminal; REMOTE asks the phone even then. |
 | `muted or no session id` | The hook stays inert. |
 
+### hwip-watch-pr.sh (`test-hwip-watch-pr.sh`)
+
+| Test | Catches |
+|------|---------|
+| `returns while the watcher still runs` | `umask 077 && nohup … &` backgrounded a subshell that kept the hook's stdout, so Claude Code waited on the watcher. |
+| `starts for: …` | Parsing the command for a real create kept missing `rtk proxy`, `timeout`, `if` and line continuations; any mention of `gh … pr create` now qualifies. |
+| `someone else's` / `an old pull request` | What decides is GitHub: only a pull request the signed-in account opened in the last 10 minutes is watched. |
+| `a host gh knows nothing of` / `only the URL is passed on` | The command's output is untrusted: nothing but a URL-shaped token on a known host leaves it. |
+| `starts nothing` | `HWIP_WATCH_PR=0`, mute, no hook id, a headless session, no create in the command. |
+| `no hwip on PATH → pinned npx` / `still bounds the CLI` | The same CLI resolution and pin as the other hooks; only they keep the time bound. |
+
 ### hwip-ask-result.js (`test-hwip-ask-result.sh`)
 
 | Test | Catches |
