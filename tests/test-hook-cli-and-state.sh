@@ -68,7 +68,7 @@ run() {
 }
 decision() { printf '%s' "$OUT" | jq -r '.hookSpecificOutput.permissionDecision // empty' 2>/dev/null; }
 reason()   { printf '%s' "$OUT" | jq -r '.hookSpecificOutput.permissionDecisionReason // empty' 2>/dev/null; }
-reason_has() { reason | grep -qF -- "$1"; }
+reason_has() { grep -qF -- "$1" <<<"$(reason)"; }
 decision_is() { [ "$(decision)" = "$1" ]; }
 
 RM='{"tool_input":{"command":"rm -rf ./dist"}}'
@@ -122,7 +122,7 @@ rm -f "$WORK/argv"
 OUT=$(run hwip-approve.sh "$MIN" "$RM")
 assert "denies (silence is a refusal)"        decision_is deny
 assert "says the CLI could not be started"    reason_has "Could not start the hwip CLI"
-assert "does not claim a 75s wait"            bash -c '! printf "%s" "$1" | grep -q "75s"' _ "$(reason)"
+assert "does not claim a 75s wait"            bash -c '! grep -q "75s" <<<"$1"' _ "$(reason)"
 
 write_cli "$WORK/exit124" '' 124
 OUT=$(run hwip-approve.sh "$WORK/exit124:$MIN" "$RM")

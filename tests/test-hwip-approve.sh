@@ -87,7 +87,7 @@ run_hook() {
 }
 
 decision_is() { [ "$(printf '%s' "$OUT" | jq -r '.hookSpecificOutput.permissionDecision // empty' 2>/dev/null)" = "$1" ]; }
-reason_has()  { printf '%s' "$OUT" | jq -r '.hookSpecificOutput.permissionDecisionReason // empty' 2>/dev/null | grep -qF -- "$1"; }
+reason_has()  { grep -qF -- "$1" <<<"$(jq -r '.hookSpecificOutput.permissionDecisionReason // empty' 2>/dev/null <<<"$OUT")"; }
 asked()       { [ -f "$WORK/ask-was-called" ]; }
 silent()      { [ -z "$OUT" ]; }
 
