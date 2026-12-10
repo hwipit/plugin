@@ -551,6 +551,10 @@ merged or closed, outlives the session, and does not survive a reboot. A second
 watcher on the same pull request exits at once on the CLI's lock. The log says why
 a watcher stopped.
 
+An installed `hwip` older than 0.1.33 has no `watch-pr`. The hook looks at
+`hwip watch-pr --help` first and, when the command is not there, starts nothing
+and says how to update. The pinned `npx` fallback is used as it is.
+
 **Which session gets the fix:** no `--to` is passed, so the CLI picks the tmux agent
 session it inherited. Outside one, events arrive as notifications only.
 

@@ -27,6 +27,12 @@ HASH=$(printf '%s' "$PROJECT_DIR" | cksum | cut -d' ' -f1)
 # that waited for it, or handed it the hook's stdout, would hang the call below.
 cat > "$STUB/hwip" <<EOF
 #!/bin/bash
+# The support probe; STUB_OLD is a CLI from before \`watch-pr\`, which prints every
+# command's usage and exits 0.
+if [ "\$2" = --help ]; then
+    [ -n "\${STUB_OLD:-}" ] && echo "Usage: hwip <command>" || echo "Usage: hwip watch-pr [<number|url|branch>]"
+    exit 0
+fi
 echo "\$\$" > "$WORK/pid"
 echo watching
 printf '%s\n' "\$@" > "$WORK/argv.tmp" && mv "$WORK/argv.tmp" "$WORK/argv"
@@ -170,6 +176,11 @@ run "gh pr create" "https://github.com/owner/repo/issues/12"
 assert "an issue URL is not a pull request" silent
 
 echo "CLI resolution"
+no_watch_pr() {
+    message_has "npm i -g @hwip/cli" && sleep 0.3 && [ ! -f "$WORK/argv" ] && ! ls "$STATE"/watch-pr-*.log >/dev/null 2>&1
+}
+run "gh pr create" "$URL" STUB_OLD=1
+assert "an installed hwip without watch-pr → says to update, starts nothing" no_watch_pr
 run "gh pr create" "$URL" PATH="$NPX_ONLY"
 PIN=$(sed -n 's/^HWIP_CLI_PIN=//p' "$GATE")
 npx_argv() { wait_for "$WORK/npx-argv" && [ "$(cat "$WORK/npx-argv")" = "$(printf '%s\n' -y "@hwip/cli@$PIN" watch-pr "$URL")" ]; }

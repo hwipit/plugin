@@ -77,6 +77,20 @@ known_host() {
         grep -qsxF "$1:" "$GH_HOSTS"
 }
 
+# An installed `hwip` from before 0.1.33 has no `watch-pr` and would fail only in
+# the log. Its exit code does not say so; its usage text does. The pinned `npx`
+# fallback needs no look.
+if command -v hwip >/dev/null 2>&1; then
+    hwip_cli_command 2
+    case "$("${HWIP_CLI[@]}" watch-pr --help 2>&1)" in
+        *"Usage: hwip watch-pr"*) ;;
+        *)
+            jq -n '{systemMessage: "hwip: not watching the pull request — the installed hwip has no watch-pr. Update: npm i -g @hwip/cli"}'
+            exit 0
+            ;;
+    esac
+fi
+
 mkdir -p "$HWIP_STATE_DIR" 2>/dev/null || exit 0
 MESSAGE=
 while IFS= read -r URL; do
