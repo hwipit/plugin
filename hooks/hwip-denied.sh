@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# PermissionDenied(Bash) hook — when auto mode blocks a command while the user
-# is away or driving the session from their phone, ask the phone whether to run
-# it anyway.
+# PermissionDenied(Bash, REPL) hook — when auto mode blocks a command, tell the
+# user. While they are away or driving the session from their phone, ask the
+# phone whether to run a Bash command anyway; otherwise (and for every REPL
+# script) send a high-priority notify.
 #
 # WHY. Auto mode's classifier takes only what the user typed as consent. It
 # strips tool results from what it reads (code.claude.com/docs/en/permission-
@@ -21,8 +22,15 @@
 # command byte for byte. Later than that, a changed command is judged afresh.
 #
 # WHEN. Not at the terminal: a user there re-authorizes by typing, and a phone
-# round trip would stall the session for no one. Anything but Run it → the
+# round trip would stall the session for no one — but they may not be looking,
+# so the denial still reaches the phone as a notify. Anything but Run it → the
 # denial stands.
+#
+# REPL (Code Mode: the classifier judges the whole script) gets no Run it. A
+# PreToolUse allow on REPL does not take the decision from the classifier
+# (measured 2026-12-11, Claude Code 2.1.332: the transcript still records
+# `reasonType: classifier`), so the button could not keep its promise. The
+# denial is also marked for hwip-denied-poll.sh.
 
 # Drain stdin before any exit: returning while Claude Code is still writing the
 # hook input leaves the writer to take a SIGPIPE.
@@ -36,6 +44,9 @@ command -v jq >/dev/null 2>&1 || exit 0
 # plugin.json's 120s — the same bounds, and reasoning, as hwip-approve.sh.
 HWIP_DENIED_DEADLINE_SEC=75
 HWIP_DENIED_CLI_CAP_SEC=100
+# The model is held while the notify runs, so it gets far less than an ask.
+HWIP_DENIED_NOTIFY_CAP_SEC=15
+HWIP_DENIED_NOTIFY_CHARS=600
 
 PROJECT_DIR="${CLAUDE_PROJECT_DIR:-$PWD}"
 # `printf '%s'`, NOT a here-string: the key must match the other hooks' cksum.
@@ -44,18 +55,45 @@ PROJECT_HASH=${PROJECT_HASH%% *}
 
 hwip_state_present muted "$PROJECT_HASH" >/dev/null && exit 0
 
-hwip_user_at_terminal "$PROJECT_HASH" && exit 0
-
+PROJECT=${PROJECT_DIR##*/}
+[ -n "$PROJECT" ] || PROJECT=unknown
+REASON=$(jq -r '.reason // empty' <<< "$INPUT" 2>/dev/null)
 SESSION_ID=$(hwip_session_id "$INPUT")
-[ -n "$SESSION_ID" ] || exit 0
+
+# notify_denial <what> <body> — the reason and the head of <body>, high priority.
+notify_denial() {
+    local text="${2:0:$HWIP_DENIED_NOTIFY_CHARS}" session=""
+    [ "${#2}" -le "$HWIP_DENIED_NOTIFY_CHARS" ] || text="$text…"
+    [ -n "$REASON" ] && text="Auto mode: $REASON"$'\n\n'"$text"
+    [ -n "$SESSION_ID" ] && session="--session=$SESSION_ID"
+    hwip_cli_command "$HWIP_DENIED_NOTIFY_CAP_SEC"
+    # `--flag=value` for every flag: the command text is untrusted.
+    # shellcheck disable=SC2086
+    "${HWIP_CLI[@]}" notify --title="Auto mode blocked a $1 in $PROJECT" \
+        --body="$text" --type=hook --priority=high $session >/dev/null 2>&1 || true
+}
+
+if [ "$(jq -r '.tool_name // empty' <<< "$INPUT" 2>/dev/null)" = REPL ]; then
+    BODY=$(hwip_command_body "$INPUT" code)
+    [ -n "$BODY" ] || exit 0
+    # Before the notify: the paired Poll must find the mark.
+    hwip_denied_mark_put "$SESSION_ID" "$(hwip_agent_id "$INPUT")"
+    notify_denial script "$BODY"
+    exit 0
+fi
+
 BODY=$(hwip_command_body "$INPUT")
 [ -n "$BODY" ] || exit 0
+
+if hwip_user_at_terminal "$PROJECT_HASH"; then
+    notify_denial command "$BODY"
+    exit 0
+fi
+
+[ -n "$SESSION_ID" ] || exit 0
 CMD_HASH=$(hwip_command_hash "$BODY") || exit 0
 ONCE_FILE="$HWIP_STATE_DIR/approveonce-$PROJECT_HASH-$SESSION_ID"
 
-REASON=$(jq -r '.reason // empty' <<< "$INPUT" 2>/dev/null)
-PROJECT=${PROJECT_DIR##*/}
-[ -n "$PROJECT" ] || PROJECT=unknown
 TEXT="$BODY"
 [ -n "$REASON" ] && TEXT="Auto mode: $REASON"$'\n\n'"$BODY"
 

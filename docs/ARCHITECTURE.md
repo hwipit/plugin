@@ -95,6 +95,10 @@ auto mode 분류기는 사용자가 입력한 메시지만 동의로 치고 툴 
 모델은 명령을 바이트 그대로 다시 보내는 일이 드물어(2.1.331 부터 재시도 안내가 "사용자가 요청했으면"이라 폰 탭을 모른다),
 탭 뒤 90초 안의 그 세션 다음 Bash 호출은 문자열이 달라도 한 번 통과한다(`hwip_approve_retry_take`). SessionStart 룰이 재시도 안내의 뜻(그대로 다시 보내라)을 알려 준다.
 
+터미널 앞이면 묻지 않고 high notify 만 보낸다. Code Mode 의 `REPL` 스크립트 거부는 어디서든 high notify 만이다
+(`REPL` 의 PreToolUse allow 는 분류기 결정을 가져오지 못한다 — 2026-12-11 실측). 같은 응답의 `Poll` 은
+`hwip-denied-poll.sh` 가 한 번 deny 해 모델이 사용자에게 묻게 한다(`HWIP_DENIED_POLL=0` 또는 mute 로 끔).
+
 ### UserPromptSubmit Hook (hwip-remote.sh)
 
 리스너가 폰 메시지를 tmux pane 에 주입하며 남긴 마커와 프롬프트가 맞으면 sticky

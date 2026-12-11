@@ -510,6 +510,22 @@ uses), it sends `hwip ask --title="Auto mode blocked a command in <project>. Run
 with the classifier's reason and the command, buttons Run it / Keep blocked.
 Muted, no safe `session_id`, or no sha256 tool → nothing is asked.
 
+**Notify instead of a question:** two denials ask nothing and send
+`hwip notify --priority=high` with the reason and the first 600 characters: a
+Bash command while the user is at the terminal (they re-authorize by typing, but
+may not be looking at the pane), and every Code Mode `REPL` script. A script gets
+no Run it because a PreToolUse `allow` on `REPL` does not take the decision from
+the classifier (measured 2026-12-11, Claude Code 2.1.332: the transcript still
+records `reasonType: classifier`). Muted → no notify either.
+
+**The paired Poll (hwip-denied-poll.sh):** Code Mode sends `REPL` and `Poll` in
+one response, and the Poll after a blocked script waits until just before the
+prompt cache expires. A `REPL` denial leaves a mark
+(`denied/<session_id>[-<agent_id>]`), and the PreToolUse(`Poll`) hook takes it
+once, within 5 minutes, and denies that Poll with the instruction to tell the
+user and ask. `HWIP_DENIED_POLL=0` or mute turns it off. Not yet observed live:
+`PermissionDenied` firing for `REPL`, and the hook order on the denied path.
+
 **Run it:** the hook records `<epoch> <sha256 of the command>` in
 `approveonce-<project-hash>-<session_id>` and answers `retry: true` — a
 PermissionDenied hook cannot reverse the denial, only let the model try again.

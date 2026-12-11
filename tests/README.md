@@ -102,6 +102,15 @@ Wall-clock cases, so the suite sleeps for real (~25 s): a stub `tmux` that answe
 | `at the terminal` / `in REMOTE` | Nobody is asked at the terminal; REMOTE asks the phone even then. |
 | `muted or no session id` | The hook stays inert. |
 
+### Denial notify and the paired Poll (`test-hwip-denied-notify.sh`, `test-hwip-denied-poll.sh`)
+
+| Test | Catches |
+|------|---------|
+| `Bash at the terminal` | A denial at the terminal reached nobody. |
+| `REPL — notify only` | A script gets no question and no approval record. |
+| `one deny per denial` / `another session or agent` | The Poll is denied once, and only for the session and agent that was blocked. |
+| `off switches` | `HWIP_DENIED_POLL=0`, mute, an old mark, an unsafe session id: no decision. |
+
 ### hwip-watch-pr.sh (`test-hwip-watch-pr.sh`)
 
 | Test | Catches |

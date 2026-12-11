@@ -5,7 +5,7 @@
 # The rows that matter most: an approval passes only in the asking session, only
 # once, and only fresh — the exact command for 10 minutes, any next call for the
 # 90 s right after the tap — and nothing is asked of a user who is at the
-# terminal.
+# terminal (they get a notify: test-hwip-denied-notify.sh).
 #
 # The `hwip` CLI is stubbed, so no push is ever sent.
 
@@ -48,6 +48,7 @@ assert_not() {
 stub_ask() {
     cat > "$STUB_DIR/hwip" <<EOF
 #!/bin/bash
+[ "\$1" = ask ] || exit 0
 touch "$WORK/ask-was-called"
 printf '%s\n' "\$@" > "$WORK/ask-argv"
 printf '%s' '$1'
@@ -95,9 +96,9 @@ reset_state() { rm -f "$STATE"/approveonce-* "$STATE"/muted-* "$STATE"/remote-ac
 
 MERGE='gh pr merge 811 --squash'
 
-echo "[registered as a PermissionDenied hook on Bash]"
+echo "[registered as a PermissionDenied hook on Bash and REPL]"
 assert "plugin.json wires hwip-denied.sh" \
-    test "$(jq -r '.hooks.PermissionDenied[] | select(.hooks[].command | contains("hwip-denied.sh")) | .matcher' "$PLUGIN_JSON")" = Bash
+    test "$(jq -r '.hooks.PermissionDenied[] | select(.hooks[].command | contains("hwip-denied.sh")) | .matcher' "$PLUGIN_JSON")" = 'Bash|REPL'
 
 echo
 echo "[away + Run it — records the command once and lets the model retry]"

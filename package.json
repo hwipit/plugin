@@ -1,6 +1,6 @@
 {
   "name": "hwip-plugin",
-  "version": "0.1.16",
+  "version": "0.1.17",
   "private": true,
   "description": "Hwip Claude Code plugin — hooks, skills, and behavioral rules",
   "repository": {

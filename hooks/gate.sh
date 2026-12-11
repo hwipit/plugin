@@ -885,7 +885,7 @@ hwip_pane_visible() {
 # and the approval window would show a string the command never was. jq names
 # the byte U+2400 so the body says where it was.
 hwip_command_body() {
-    jq -r '.tool_input.command // empty | if type == "string" then split("\u0000") | join("␀") else . end' <<< "$1" 2>/dev/null
+    jq -r --arg field "${2:-command}" '.tool_input[$field] // empty | if type == "string" then split("\u0000") | join("␀") else . end' <<< "$1" 2>/dev/null
 }
 
 # hwip_session_id <hook input> — session_id when it is safe in a file name;
@@ -895,6 +895,29 @@ hwip_session_id() {
     sid=$(jq -r '.session_id // empty' <<< "$1" 2>/dev/null)
     case "$sid" in '' | *[!A-Za-z0-9_-]*) sid="" ;; esac
     printf '%s' "$sid"
+}
+
+# hwip_agent_id <hook input> — agent_id of a subagent call when it is safe in a
+# file name; empty for the main thread.
+hwip_agent_id() {
+    local aid
+    aid=$(jq -r '.agent_id // empty' <<< "$1" 2>/dev/null)
+    case "$aid" in *[!A-Za-z0-9_-]*) aid="" ;; esac
+    printf '%s' "$aid"
+}
+
+# Auto mode denied a REPL script (hwip-denied.sh); the Poll sent in the same
+# response is denied once (hwip-denied-poll.sh). One file per session and agent
+# under HWIP_STATE_DIR/denied/, holding the epoch second.
+hwip_denied_mark() { echo "$HWIP_STATE_DIR/denied/$1${2:+-$2}"; }
+
+# hwip_denied_mark_put <session> <agent> — no session id → no mark. Also sweeps
+# the marks no Poll ever took.
+hwip_denied_mark_put() {
+    [ -n "$1" ] || return 0
+    mkdir -p "$HWIP_STATE_DIR/denied" 2>/dev/null || return 0
+    find "$HWIP_STATE_DIR/denied" -type f -mmin +60 -delete 2>/dev/null
+    hwip_ask_now > "$(hwip_denied_mark "$1" "$2")" 2>/dev/null
 }
 
 # hwip_command_hash <body> — echoes the sha256 of <body>; rc 1 with no sha256
