@@ -716,7 +716,7 @@ hwip_cli_argv() {
 # one string that the hooks left unquoted, so a `hwip` under `/Users/Jane Doe/…`
 # split into two words and the CLI was never started: no push, and an approval
 # that could only be denied.
-HWIP_CLI_PIN=0.1.34
+HWIP_CLI_PIN=0.1.36
 hwip_cli_command() {
     hwip_cli_argv
     hwip_bound_prefix "${1:-8}"
