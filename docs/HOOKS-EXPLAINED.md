@@ -519,6 +519,15 @@ no Run it because a PreToolUse `allow` on `REPL` does not take the decision from
 the classifier (measured 2026-12-11, Claude Code 2.1.332: the transcript still
 records `reasonType: classifier`). Muted → no notify either.
 
+**Classifier outage:** a denial whose reason says the classifier itself is
+unavailable ("Classifier unavailable") was not a judgement — auto mode blocks
+every call until the classifier recovers. It asks nothing and sends one
+`hwip notify --priority=high` per machine per 10 minutes
+(`HWIP_DENIED_OUTAGE_SEC`, stamp `denied-outage` in the state directory);
+later outage denials stay quiet, and a REPL one still marks the paired Poll.
+Before this, each blocked call sent its own push (2026-12-11: a stream of high
+notifies from two sessions during one outage).
+
 **The paired Poll (hwip-denied-poll.sh):** Code Mode sends `REPL` and `Poll` in
 one response, and the Poll after a blocked script waits until just before the
 prompt cache expires. A `REPL` denial leaves a mark

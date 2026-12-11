@@ -95,6 +95,31 @@ OUT=$(run "$(denial REPL code "$(printf '%0700d' 0)TAIL")")
 assert "high notify"        notified
 assert_not "tail not sent"  in_notify TAIL
 
+echo "[classifier outage — one notify per machine, nothing asked]"
+outage() {  # <tool> <field> <text>
+    jq -cn --arg t "$1" --arg f "$2" --arg c "$3" \
+        '{hook_event_name:"PermissionDenied", tool_name:$t, session_id:"sess-a", tool_input:{($f):$c}, reason:"Classifier unavailable"}'
+}
+rm -f "$WORK/present" "$STATE/denied-outage"; rm -rf "$STATE/denied"
+OUT=$(run "$(outage Bash command 'gh pr merge 811 --squash')")
+assert "away: high notify"           notified
+assert "says the classifier is down" in_notify 'Classifier unavailable'
+assert_not "away: nothing asked"     asked
+assert_not "no approval record"      approvals
+assert "no retry"                    test -z "$OUT"
+OUT=$(run "$(outage REPL code "$CODE")")
+assert_not "the next blocked call stays quiet" test -f "$WORK/argv-notify"
+assert "a REPL denial still marks the Poll"     test -f "$STATE/denied/sess-a"
+: > "$WORK/present"
+OUT=$(run "$(outage Bash command 'ls')")
+assert_not "at the terminal too"     test -f "$WORK/argv-notify"
+echo 1000 > "$STATE/denied-outage"
+OUT=$(run "$(outage Bash command 'ls')")
+assert "after the window, one more notify" notified
+OUT=$(run "$(denial Bash command 'gh pr merge 811 --squash')")
+assert "a real denial is not held by the outage window" notified
+rm -f "$STATE/denied-outage"
+
 echo "[muted — nothing]"
 : > "$STATE/muted-$HASH"
 OUT=$(run "$(denial REPL code "$CODE")")

@@ -111,6 +111,7 @@ Wall-clock cases, so the suite sleeps for real (~25 s): a stub `tmux` that answe
 | `the next script drops a mark` | A denial whose response sent no Poll denied a later, unrelated one — and the `REPL` call itself must pass. |
 | `one deny per denial` / `another session or agent` | The Poll is denied once, and only for the session and agent that was blocked. |
 | `off switches` | `HWIP_DENIED_POLL=0`, mute, an old mark, an unsafe session id: no decision. |
+| `classifier outage` | A "Classifier unavailable" denial sent one high push per blocked call. Now one per machine per 10 minutes, no question, the Poll mark kept, and a real denial is not held by the window. |
 
 ### hwip-watch-pr.sh (`test-hwip-watch-pr.sh`)
 
