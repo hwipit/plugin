@@ -59,7 +59,7 @@ reset() { rm -rf "$STATE/denied" "$STATE"/muted-*; }
 
 echo "[wired on Poll]"
 assert "plugin.json PreToolUse Poll" \
-    test "$(jq -r '.hooks.PreToolUse[] | select(.hooks[].command | contains("hwip-denied-poll.sh")) | .matcher' "$PLUGIN_JSON")" = Poll
+    test "$(jq -r '.hooks.PreToolUse[] | select(.hooks[].command | contains("hwip-denied-poll.sh")) | .matcher' "$PLUGIN_JSON")" = 'Poll|REPL'
 
 echo "[one deny per denial]"
 poll
@@ -70,6 +70,12 @@ assert "denies the Poll"        denied
 assert "tells the model to ask" asks_user
 poll
 assert "only once"              silent
+
+echo "[the next script drops a mark no Poll took]"
+reset; deny_repl
+hook hwip-denied-poll.sh '{"hook_event_name":"PreToolUse","tool_name":"REPL","session_id":"sess-a","tool_input":{"code":"1"}}'
+poll
+assert "later Poll: silent"     silent
 
 echo "[another session or agent is untouched]"
 reset; deny_repl sess-a
@@ -82,6 +88,7 @@ poll sess-a
 assert "parent: silent"         silent
 poll sess-a agent-1
 assert "the denied agent"       denied
+assert_not "no question tool"   asks_user
 
 echo "[off switches]"
 reset; deny_repl

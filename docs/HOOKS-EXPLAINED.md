@@ -16,7 +16,8 @@ The plugin installs these hooks (`.claude-plugin/plugin.json`), which fire autom
 | **PreToolUse** (Ask) | Before AskUserQuestion | hwip-ask.sh | Send notification when Claude asks user a question |
 | **PreToolUse** (Approve) | Before Bash | hwip-approve.sh | Opt-in: hold a hard-to-undo command until the user approves it from the phone; also passes a command the phone approved after an auto mode denial |
 | **PostToolUse** (Watch PR) | After Bash | hwip-watch-pr.sh | After a `gh pr create`, start a detached `hwip watch-pr` on a pull request you just opened |
-| **PermissionDenied** | Auto mode denied a Bash call | hwip-denied.sh | Away or in REMOTE: ask the phone whether to run the blocked command anyway |
+| **PermissionDenied** | Auto mode denied a Bash call or a REPL script | hwip-denied.sh | Away or in REMOTE: ask the phone whether to run the blocked Bash command anyway; otherwise, and for every script, notify |
+| **PreToolUse** (Poll, REPL) | Before Poll or REPL | hwip-denied-poll.sh | Deny the one Poll sent with a blocked REPL script |
 | **UserPromptSubmit** | Prompt submitted | hwip-remote.sh | Flag phone-sent (and agent-sent) messages, and hold sticky REMOTE mode across later turns (ADR-0002) |
 | **herdr** | SessionStart · UserPromptSubmit · Stop · Notification · Pre/PostToolUse · SessionEnd | hwip-herdr.sh | Report `working`/`idle`/`blocked` to [herdr](https://herdr.dev) for a `hwip cc` session — no-op outside one |
 
@@ -523,7 +524,8 @@ one response, and the Poll after a blocked script waits until just before the
 prompt cache expires. A `REPL` denial leaves a mark
 (`denied/<session_id>[-<agent_id>]`), and the PreToolUse(`Poll`) hook takes it
 once, within 5 minutes, and denies that Poll with the instruction to tell the
-user and ask. `HWIP_DENIED_POLL=0` or mute turns it off. Not yet observed live:
+user and ask (a subagent: report to its caller). The next `REPL` call drops a
+mark no Poll took. `HWIP_DENIED_POLL=0` or mute turns it off. Not yet observed live:
 `PermissionDenied` firing for `REPL`, and the hook order on the denied path.
 
 **Run it:** the hook records `<epoch> <sha256 of the command>` in
