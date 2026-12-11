@@ -47,7 +47,7 @@ S="$STATE/hwip"
 PROJECT="$WORK/my project"
 mkdir -p "$S" "$PROJECT"
 HASH=$(printf '%s' "$PROJECT" | cksum | cut -d' ' -f1)
-state_reset() { rm -f "$S"/* "/tmp/hwip-muted-$HASH" "/tmp/hwip-pushmode-$HASH" "$WORK/pwned" "$WORK/pwned2" "$WORK/pwned3"; }
+state_reset() { rm -f "${S:?}"/* "/tmp/hwip-muted-$HASH" "/tmp/hwip-pushmode-$HASH" "$WORK/pwned" "$WORK/pwned2" "$WORK/pwned3"; }
 
 # run_mode_raw <dir-line> <args-line> — feeds stdin the way the skill's
 # heredoc does; stdout+stderr into OUT, exit code into RC. HWIP_HOOK_ID makes

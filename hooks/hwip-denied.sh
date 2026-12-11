@@ -26,6 +26,12 @@
 # so the denial still reaches the phone as a notify. Anything but Run it → the
 # denial stands.
 #
+# OUTAGE. When the classifier itself is down ("Classifier unavailable"), auto
+# mode blocks every call until it recovers — no judgement the user could
+# overrule, and one push per blocked call flooded the phone (2026-12-11: two
+# sessions, a high notify per command). Such a denial asks nothing and sends one
+# notify per machine per HWIP_DENIED_OUTAGE_SEC; the session retries on its own.
+#
 # REPL (Code Mode: the classifier judges the whole script) gets no Run it. A
 # PreToolUse allow on REPL does not take the decision from the classifier
 # (measured 2026-12-11, Claude Code 2.1.332: the transcript still records
@@ -47,6 +53,8 @@ HWIP_DENIED_CLI_CAP_SEC=100
 # The model is held while the notify runs, so it gets far less than an ask.
 HWIP_DENIED_NOTIFY_CAP_SEC=15
 HWIP_DENIED_NOTIFY_CHARS=600
+# One outage notify per machine in this window (OUTAGE above).
+HWIP_DENIED_OUTAGE_SEC=600
 
 PROJECT_DIR="${CLAUDE_PROJECT_DIR:-$PWD}"
 # `printf '%s'`, NOT a here-string: the key must match the other hooks' cksum.
@@ -60,24 +68,43 @@ PROJECT=${PROJECT_DIR##*/}
 REASON=$(jq -r '.reason // empty' <<< "$INPUT" 2>/dev/null)
 SESSION_ID=$(hwip_session_id "$INPUT")
 
-# notify_denial <what> <body> — the reason and the head of <body>, high priority.
-notify_denial() {
-    local text="${2:0:$HWIP_DENIED_NOTIFY_CHARS}" session=""
-    [ "${#2}" -le "$HWIP_DENIED_NOTIFY_CHARS" ] || text="$text…"
-    [ -n "$REASON" ] && text="Auto mode: $REASON"$'\n\n'"$text"
+# send_notify <title> <body> — a high-priority notify for this session.
+send_notify() {
+    local session=""
     [ -n "$SESSION_ID" ] && session="--session=$SESSION_ID"
     hwip_cli_command "$HWIP_DENIED_NOTIFY_CAP_SEC"
     # `--flag=value` for every flag: the command text is untrusted.
     # shellcheck disable=SC2086
-    "${HWIP_CLI[@]}" notify --title="Auto mode blocked a $1 in $PROJECT" \
-        --body="$text" --type=hook --priority=high $session >/dev/null 2>&1 || true
+    "${HWIP_CLI[@]}" notify --title="$1" --body="$2" --type=hook --priority=high $session >/dev/null 2>&1 || true
 }
 
-if [ "$(jq -r '.tool_name // empty' <<< "$INPUT" 2>/dev/null)" = REPL ]; then
+# notify_denial <what> <body> — the reason and the head of <body>.
+notify_denial() {
+    local text="${2:0:$HWIP_DENIED_NOTIFY_CHARS}"
+    [ "${#2}" -le "$HWIP_DENIED_NOTIFY_CHARS" ] || text="$text…"
+    [ -n "$REASON" ] && text="Auto mode: $REASON"$'\n\n'"$text"
+    send_notify "Auto mode blocked a $1 in $PROJECT" "$text"
+}
+
+TOOL=$(jq -r '.tool_name // empty' <<< "$INPUT" 2>/dev/null)
+
+# Before any notify: the paired Poll must find the mark.
+[ "$TOOL" = REPL ] && hwip_denied_mark_put "$SESSION_ID" "$(hwip_agent_id "$INPUT")"
+
+# OUTAGE: the classifier did not judge this call, so there is nothing to ask.
+if printf '%s' "$REASON" | grep -qiE 'classifier( is)?( temporarily)? unavailable'; then
+    STAMP="$HWIP_STATE_DIR/denied-outage"
+    hwip_stamp_fresh "$(head -c 32 "$STAMP" 2>/dev/null)" "$HWIP_DENIED_OUTAGE_SEC" && exit 0
+    mkdir -p "$HWIP_STATE_DIR" 2>/dev/null
+    hwip_ask_now > "$STAMP" 2>/dev/null || exit 0
+    send_notify "Auto mode classifier unavailable ($PROJECT)" \
+        "Auto mode: $REASON"$'\n\n'"Every command is blocked until it recovers. Sessions retry on their own; Hwip stays quiet about it for $((HWIP_DENIED_OUTAGE_SEC / 60)) minutes."
+    exit 0
+fi
+
+if [ "$TOOL" = REPL ]; then
     BODY=$(hwip_command_body "$INPUT" code)
     [ -n "$BODY" ] || exit 0
-    # Before the notify: the paired Poll must find the mark.
-    hwip_denied_mark_put "$SESSION_ID" "$(hwip_agent_id "$INPUT")"
     notify_denial script "$BODY"
     exit 0
 fi
