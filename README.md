@@ -125,6 +125,8 @@ Add `--global` to any of the three dials to set the **machine-wide default** for
 
 **The approval gate** (`approve on`) holds `rm -rf`, force pushes and other history rewrites, deploy commands and destructive SQL — a short list in `hooks/gate.sh` (`hwip_approve_needed` is the source of truth; categories and examples in [docs/HOOKS-EXPLAINED.md](docs/HOOKS-EXPLAINED.md#approve-hook-hwip-approvesh)) — before they run. A deploy is matched by command, not by target: `cdk deploy dev` or `yarn app:deploy:staging` ask too. At the terminal (in tmux: with this session's pane on screen), Claude Code's own permission prompt asks; when you are away, in a phone-driven (REMOTE) session, or when presence can't be read, your phone gets Approve / Allow this session / Deny. Allow this session lets the same command, byte for byte, run again in this session for 30 minutes without asking; there is no "always" (that is `approve off`). No answer within 75 s is a Deny. It is a speed bump against accidents, not a security boundary, and it is off while the project is muted.
 
+**Pull requests are watched for you.** When Claude Code opens one with `gh pr create` (your `gh` account, within the last 10 minutes), the plugin starts [`hwip watch-pr`](https://github.com/hwipit/cli#watch-a-pull-request) in the background: failed checks, a conflict, and reviews become questions on your phone, and a "fix" answer is typed into that session (a `hwip cc` or other tmux agent session; elsewhere you get notifications only). It needs a hook id, a signed-in [`gh`](https://cli.github.com) and `jq`, and it keeps running until the pull request is merged or closed, so a reboot ends it. Each question counts toward the account's quota. Turn it off with `HWIP_WATCH_PR=0` — for example in the `env` block of Claude Code's `settings.json` — or mute the project ([details](docs/HOOKS-EXPLAINED.md#watch-pr-hook-hwip-watch-prsh)).
+
 **Auto mode blocked a command?** That path is separate from `approve on` and works without it. When Claude Code's auto mode denies a Bash command while you are away or in a REMOTE session, your phone gets "Run it?" with Run it / Keep blocked. Run it lets the model's retry of that exact command through once, within 10 minutes. A muted project is never asked ([details](docs/HOOKS-EXPLAINED.md#denied-hook-hwip-deniedsh)).
 
 State lives in a file under `${XDG_STATE_HOME:-~/.local/state}/hwip`, keyed by project directory (`pushmode-default` for the global one) — it survives reboots and new sessions until you undo it. Mute silences both hooks and CLI calls and overrides any push mode; mute stays per-project by design, since a global mute could never be lifted for a single project.
@@ -199,6 +201,7 @@ hwipit/plugin (Claude Code plugin)
   ├─ hooks/hwip-stop.sh    → Stop: auto completion push
   ├─ hooks/hwip-ask.sh     → PreToolUse(AskUserQuestion): question push
   ├─ hooks/hwip-approve.sh → PreToolUse(Bash): opt-in phone approval for hard-to-undo commands
+  ├─ hooks/hwip-watch-pr.sh → PostToolUse(Bash): after `gh pr create`, a detached `hwip watch-pr`
   ├─ hooks/hwip-denied.sh  → PermissionDenied(Bash): away/REMOTE, ask the phone to run a command auto mode blocked
   ├─ hooks/hwip-remote.sh  → UserPromptSubmit: phone-sent message → REMOTE mode
   ├─ hooks/hwip-herdr.sh   → agent state → herdr sidebar, for a `hwip cc` pane

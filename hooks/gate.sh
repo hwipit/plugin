@@ -697,6 +697,17 @@ hwip_probe_cmd() {
     hwip_wrap_timeout "$1" "$bound"
 }
 
+# hwip_cli_argv — HWIP_CLI without a time bound; `hwip_cli_command` adds one,
+# hwip-watch-pr.sh runs it detached without.
+hwip_cli_argv() {
+    local bin
+    if bin=$(command -v hwip 2>/dev/null) && [ -n "$bin" ]; then
+        HWIP_CLI=("$bin")
+    else
+        HWIP_CLI=(npx -y "@hwip/cli@$HWIP_CLI_PIN")
+    fi
+}
+
 # hwip_cli_command [seconds] — HWIP_CLI, an ARRAY: the bounded command line that
 # starts the Hwip CLI. Call it as `"${HWIP_CLI[@]}" notify --title=…`. The CLI is
 # `hwip` when it is on PATH, else `npx -y @hwip/cli@<HWIP_CLI_PIN>` (three words —
@@ -707,12 +718,7 @@ hwip_probe_cmd() {
 # that could only be denied.
 HWIP_CLI_PIN=0.1.34
 hwip_cli_command() {
-    local bin
-    if bin=$(command -v hwip 2>/dev/null) && [ -n "$bin" ]; then
-        HWIP_CLI=("$bin")
-    else
-        HWIP_CLI=(npx -y "@hwip/cli@$HWIP_CLI_PIN")
-    fi
+    hwip_cli_argv
     hwip_bound_prefix "${1:-8}"
     HWIP_CLI=(${HWIP_BOUND[@]+"${HWIP_BOUND[@]}"} "${HWIP_CLI[@]}")
 }

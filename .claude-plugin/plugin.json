@@ -1,6 +1,6 @@
 {
   "name": "hwip",
-  "version": "0.1.15",
+  "version": "0.1.16",
   "description": "AI agent notifications via Hwip — notify and ask across devices",
   "author": {
     "name": "hwipit",
@@ -99,6 +99,16 @@
           {
             "type": "command",
             "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/hwip-ask-result.js\"",
+            "timeout": 5
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/hwip-watch-pr.sh\"",
             "timeout": 5
           }
         ]
