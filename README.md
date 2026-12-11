@@ -127,7 +127,7 @@ Add `--global` to any of the three dials to set the **machine-wide default** for
 
 **Pull requests are watched for you.** When Claude Code opens one with `gh pr create` (your `gh` account, within the last 10 minutes), the plugin starts [`hwip watch-pr`](https://github.com/hwipit/cli#watch-a-pull-request) in the background: failed checks, a conflict, and reviews become questions on your phone, and a "fix" answer is typed into that session (a `hwip cc` or other tmux agent session; elsewhere you get notifications only). It needs a hook id, a signed-in [`gh`](https://cli.github.com) and `jq`, and it keeps running until the pull request is merged or closed, so a reboot ends it. Each question counts toward the account's quota. Turn it off with `HWIP_WATCH_PR=0` — for example in the `env` block of Claude Code's `settings.json` — or mute the project ([details](docs/HOOKS-EXPLAINED.md#watch-pr-hook-hwip-watch-prsh)).
 
-**Auto mode blocked a command?** That path is separate from `approve on` and works without it. When Claude Code's auto mode denies a Bash command while you are away or in a REMOTE session, your phone gets "Run it?" with Run it / Keep blocked. Run it lets the model's retry of that exact command through once, within 10 minutes. A muted project is never asked ([details](docs/HOOKS-EXPLAINED.md#denied-hook-hwip-deniedsh)).
+**Auto mode blocked a command?** That path is separate from `approve on` and works without it. When Claude Code's auto mode denies a Bash command while you are away or in a REMOTE session, your phone gets "Run it?" with Run it / Keep blocked. Run it lets the model's retry of that exact command through once, within 10 minutes. While you are at the terminal, and for a Code Mode `REPL` script wherever you are, you get a high-priority notification instead (there is no Run it for a script). That notification carries the start of the blocked command or script as it is, secrets in it included. After a blocked script the hook also stops the one `Poll` sent with it, so the model asks you rather than waiting for minutes; set `HWIP_DENIED_POLL=0` to turn that off. A muted project is never asked or notified ([details](docs/HOOKS-EXPLAINED.md#denied-hook-hwip-deniedsh)).
 
 State lives in a file under `${XDG_STATE_HOME:-~/.local/state}/hwip`, keyed by project directory (`pushmode-default` for the global one) — it survives reboots and new sessions until you undo it. Mute silences both hooks and CLI calls and overrides any push mode; mute stays per-project by design, since a global mute could never be lifted for a single project.
 
@@ -202,7 +202,8 @@ hwipit/plugin (Claude Code plugin)
   ├─ hooks/hwip-ask.sh     → PreToolUse(AskUserQuestion): question push
   ├─ hooks/hwip-approve.sh → PreToolUse(Bash): opt-in phone approval for hard-to-undo commands
   ├─ hooks/hwip-watch-pr.sh → PostToolUse(Bash): after `gh pr create`, a detached `hwip watch-pr`
-  ├─ hooks/hwip-denied.sh  → PermissionDenied(Bash): away/REMOTE, ask the phone to run a command auto mode blocked
+  ├─ hooks/hwip-denied.sh  → PermissionDenied(Bash, REPL): ask the phone to run a blocked command (away/REMOTE), else notify
+  ├─ hooks/hwip-denied-poll.sh → PreToolUse(Poll, REPL): after a blocked REPL script, stop the Poll that would wait on nothing
   ├─ hooks/hwip-remote.sh  → UserPromptSubmit: phone-sent message → REMOTE mode
   ├─ hooks/hwip-herdr.sh   → agent state → herdr sidebar, for a `hwip cc` pane
   ├─ .mcp.json             → registers the MCP server via scripts/hwip-mcp.sh (`hwip mcp`,
