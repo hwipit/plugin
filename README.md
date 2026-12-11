@@ -203,7 +203,7 @@ hwipit/plugin (Claude Code plugin)
   ├─ hooks/hwip-approve.sh → PreToolUse(Bash): opt-in phone approval for hard-to-undo commands
   ├─ hooks/hwip-watch-pr.sh → PostToolUse(Bash): after `gh pr create`, a detached `hwip watch-pr`
   ├─ hooks/hwip-denied.sh  → PermissionDenied(Bash, REPL): ask the phone to run a blocked command (away/REMOTE), else notify
-  ├─ hooks/hwip-denied-poll.sh → PreToolUse(Poll): after a blocked REPL script, stop the Poll that would wait on nothing
+  ├─ hooks/hwip-denied-poll.sh → PreToolUse(Poll, REPL): after a blocked REPL script, stop the Poll that would wait on nothing
   ├─ hooks/hwip-remote.sh  → UserPromptSubmit: phone-sent message → REMOTE mode
   ├─ hooks/hwip-herdr.sh   → agent state → herdr sidebar, for a `hwip cc` pane
   ├─ .mcp.json             → registers the MCP server via scripts/hwip-mcp.sh (`hwip mcp`,

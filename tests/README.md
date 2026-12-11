@@ -108,6 +108,7 @@ Wall-clock cases, so the suite sleeps for real (~25 s): a stub `tmux` that answe
 |------|---------|
 | `Bash at the terminal` | A denial at the terminal reached nobody. |
 | `REPL — notify only` | A script gets no question and no approval record. |
+| `the next script drops a mark` | A denial whose response sent no Poll denied a later, unrelated one — and the `REPL` call itself must pass. |
 | `one deny per denial` / `another session or agent` | The Poll is denied once, and only for the session and agent that was blocked. |
 | `off switches` | `HWIP_DENIED_POLL=0`, mute, an old mark, an unsafe session id: no decision. |
 

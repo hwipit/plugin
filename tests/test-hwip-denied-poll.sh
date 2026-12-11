@@ -73,7 +73,8 @@ assert "only once"              silent
 
 echo "[the next script drops a mark no Poll took]"
 reset; deny_repl
-hook hwip-denied-poll.sh '{"hook_event_name":"PreToolUse","tool_name":"REPL","session_id":"sess-a","tool_input":{"code":"1"}}'
+OUT=$(hook hwip-denied-poll.sh '{"hook_event_name":"PreToolUse","tool_name":"REPL","session_id":"sess-a","tool_input":{"code":"1"}}')
+assert "the REPL call: silent"  silent
 poll
 assert "later Poll: silent"     silent
 
