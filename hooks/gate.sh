@@ -307,6 +307,20 @@ hwip_age_sec() {
 # The TS twin is cli/src/gate.ts REMOTE_TTL_SEC.
 HWIP_REMOTE_TTL=14400
 
+# Match @hwip/mcp-server session-route.remoteScope. Project settings stay
+# project-wide. The prompt marker and REMOTE state belong to this tmux run.
+hwip_remote_hash() {
+    local row
+    if [ -n "${TMUX:-}" ] && [[ "${TMUX_PANE:-}" =~ ^%[0-9]+$ ]]; then
+        row=$($(hwip_probe_cmd tmux) display-message -p -t "$TMUX_PANE" '#{pane_id} #S:#{session_created}' 2>/dev/null) || row=""
+        if [[ "$row" == "$TMUX_PANE "* ]]; then
+            printf 'tmux:%s' "${row#* }" | cksum | cut -d' ' -f1
+            return
+        fi
+    fi
+    echo "$1"
+}
+
 hwip_remote_state_file() { echo "$HWIP_STATE_DIR/remote-active-$1"; }
 
 # hwip_remote_active <hash> — rc 0 while REMOTE is live for this project.
@@ -716,7 +730,7 @@ hwip_cli_argv() {
 # one string that the hooks left unquoted, so a `hwip` under `/Users/Jane Doe/…`
 # split into two words and the CLI was never started: no push, and an approval
 # that could only be denied.
-HWIP_CLI_PIN=0.1.40
+HWIP_CLI_PIN=0.1.49
 hwip_cli_command() {
     hwip_cli_argv
     hwip_bound_prefix "${1:-8}"
@@ -952,7 +966,7 @@ hwip_stamp_fresh() {
 # session's terminal and not driving it from the phone: not REMOTE, presence
 # reads `present`, and inside tmux this pane is not hidden.
 hwip_user_at_terminal() {
-    ! hwip_remote_active "$1" && [ "$(hwip_presence)" = present ] \
+    ! hwip_remote_active "$(hwip_remote_hash "$1")" && [ "$(hwip_presence)" = present ] \
         && [ "$(hwip_pane_visible)" != hidden ]
 }
 

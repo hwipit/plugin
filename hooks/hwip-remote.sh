@@ -30,8 +30,7 @@
 # text; SessionStart writes it when it ships the REMOTE contract and removes it on
 # every start, since compaction drops the text). A later phone message in a
 # marked session gets a short reminder instead. Per session, not per project:
-# `remote-active-<hash>` is keyed by the directory, so a second session there
-# sees a live REMOTE it was never told about. No session_id in the input (an
+# each tmux run has its own marker and active state. No session_id in the input (an
 # older Claude Code) → never marked → always the full text, as before.
 # Accepted limit (unverified): /rewind may restore the conversation without a
 # SessionStart, leaving a mark for text that is no longer in context.
@@ -56,6 +55,7 @@ HASH=$(printf '%s' "$PROJECT_DIR" | cksum | cut -d' ' -f1)
 # unconsumed (the next inject overwrites it anyway). The REMOTE state is left
 # alone too: mute suspends the pushing, it does not end the remote session.
 hwip_state_present muted "$HASH" >/dev/null && exit 0
+HASH=$(hwip_remote_hash "$HASH")
 
 hash_stdin() {
     if command -v shasum >/dev/null 2>&1; then

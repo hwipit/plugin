@@ -242,6 +242,11 @@ Working…
        └─ tap "Done" / type at the terminal → back to NORMAL
 ```
 
+In tmux, phone prompts and REMOTE state are scoped to the session name and
+creation time. Two sessions in one directory can be driven independently.
+Update the listener and MCP together with the plugin. A timed-out question
+never authorizes an action.
+
 Once a session is in REMOTE, Claude uses `hwip_ask` as its final action on every response. At the terminal (NORMAL) it owes nothing — questions open the local picker and completion is just the Stop-hook push, so a session you are watching never blocks waiting for a phone tap. Your reply is treated as a direct instruction — executed without re-confirming — then Claude asks again. The loop also starts **from the phone**: send a message via the app's agent chat and the `hwip listener` records exactly what it injected; the plugin's UserPromptSubmit hook verifies the match and Claude knows you're remote ([ADR-0002](docs/adr/0002-remote-origin-detect.md)).
 </details>
 

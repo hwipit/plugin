@@ -75,7 +75,7 @@ reach for `hwip_ask` only when you actively want an answer from their device.
 - Need user decision with option for custom input ("Deploy where?" → [staging] [prod] + custom text)
 - Task completion in REMOTE → offer next action choices + free-text option
 - Any question where buttons alone might not cover all answers
-- Include `fallback` for timeout auto-selection
+- Check `timedOut` first. Silence never authorizes work. Use `fallback: "done"`.
 - Free-text only (commit message, env var value) — omit `actions`
 
 ### hwip_clipboard
@@ -230,7 +230,7 @@ Not conditioned on the work being substantial: a routine or read-only turn ends 
 
 ### Handling the response
 
-The response is a direct user instruction — execute it immediately without re-confirming via AskUserQuestion. The button label is the authorization for the specific action that label describes; it is NOT blanket authorization for unrelated destructive operations. If the next logical step is irreversible (force-push, `rm -rf` outside the workdir, dropping a database, deleting prod resources), surface that specific risk via a targeted `hwip_ask` before executing.
+Only a real answer authorizes action. A timeout stops here. Execute the answer without re-confirming. The button label is the authorization for the specific action that label describes; it is NOT blanket authorization for unrelated destructive operations. If the next logical step is irreversible (force-push, `rm -rf` outside the workdir, dropping a database, deleting prod resources), surface that specific risk via a targeted `hwip_ask` before executing.
 
 ### Sticky REMOTE mode
 
@@ -263,7 +263,7 @@ hwip_notify(title: "Tests 50% done", body: "21/42 passed so far, none failed")
 
 **Decision with custom option:**
 ```
-hwip_ask(title: "Deploy where?", actions: [{id:"staging", label:"Staging"}, {id:"prod", label:"Production"}], placeholder: "or type custom env...", fallback: "staging")
+hwip_ask(title: "Deploy where?", actions: [{id:"staging", label:"Staging"}, {id:"prod", label:"Production"}, {id:"done", label:"Cancel"}], fallback: "done")
 ```
 
 **Next action after work (REMOTE):**
