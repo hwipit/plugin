@@ -104,6 +104,19 @@ ctx_of() { jq -r '.hookSpecificOutput.additionalContext // empty' 2>/dev/null; }
 
 # ── tests ──────────────────────────────────────────────────────────────────
 
+# Two runs may reuse a checkout, a name and even the same prompt.
+(
+    mkdir -p "$WORK/bin"
+    printf '%s\n' '#!/bin/sh' 'echo "%77 room:123"' > "$WORK/bin/tmux"
+    chmod +x "$WORK/bin/tmux"
+    export PATH="$WORK/bin:$PATH" TMUX=socket TMUX_PANE=%77
+    write_marker 'tmux:room:122' 'same'
+    write_marker 'tmux:room:123' 'same'
+    run_hook 'same' "$WORK/shared" hook_123 >/dev/null
+)
+assert 'remote marker is scoped to the live run' test -f "$(state_path 'tmux:room:123')"
+assert 'old run marker untouched' test -f "$(marker_path 'tmux:room:122')"
+
 echo "[fresh marker + matching prompt + HWIP_HOOK_ID → REMOTE context]"
 P="$WORK/proj-a"
 write_marker "$P" "fix the login bug"

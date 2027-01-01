@@ -154,10 +154,21 @@ const readPushmode = (hash) => {
     return ['quiet', 'loud', 'normal'].includes(mode) ? mode : 'normal';
 };
 
+const remoteHash = (fallback) => {
+    const pane = process.env.TMUX_PANE;
+    if (!process.env.TMUX || !/^%\d+$/.test(pane || '')) return fallback;
+    try {
+        const row = execFileSync('tmux', ['display-message', '-p', '-t', pane, '#{pane_id} #S:#{session_created}'],
+            { timeout: 1500, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+        if (!row.startsWith(pane + ' ')) return fallback;
+        return execFileSync('cksum', { input: 'tmux:' + row.slice(pane.length + 1), encoding: 'utf8' }).split(' ')[0];
+    } catch { return fallback; }
+};
+
 const readState = () => {
     try {
         const hash = projectHash();
-        return { muted: !!statePresent('muted', hash), remote: remoteActive(hash), pushmode: readPushmode(hash) };
+        return { muted: !!statePresent('muted', hash), remote: remoteActive(remoteHash(hash)), pushmode: readPushmode(hash) };
     } catch (err) {
         process.stderr.write(`[hwip-setup] state unreadable, falling back to NORMAL: ${err.message}\n`);
         return { muted: false, remote: false, pushmode: 'normal' };

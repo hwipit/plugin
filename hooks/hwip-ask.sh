@@ -64,7 +64,8 @@ ASK_HASH=$(printf '%s' "$INPUT" | jq -cS '.tool_input' 2>/dev/null | cksum | tr 
 # Project-scoped, like every other state file (`muted-<project>`): the same
 # question in two projects within the window is ordinary, and one project's
 # deny must not let the other's picker through.
-ASK_KEY="${MUTE_HASH}-${ASK_HASH}"
+REMOTE_HASH=$(hwip_remote_hash "$MUTE_HASH")
+ASK_KEY="${REMOTE_HASH}-${ASK_HASH}"
 
 REPLAY=0
 hwip_ask_replay_seen "$ASK_KEY" && REPLAY=1
@@ -72,7 +73,7 @@ hwip_ask_replay_seen "$ASK_KEY" && REPLAY=1
 # block worth its cost. In NORMAL the user is at the keyboard as far as anything
 # here can tell, and the picker opens exactly as it always did.
 REMOTE=0
-hwip_remote_active "$MUTE_HASH" && REMOTE=1
+hwip_remote_active "$REMOTE_HASH" && REMOTE=1
 # A deny needs REMOTE as well, so the hook id (gate.sh hwip_hook_id — a jq
 # fork on the config path) is only looked up once REMOTE is known to be live.
 HOOKID_PRESENT=0

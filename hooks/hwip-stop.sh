@@ -309,7 +309,7 @@ MARKER=""
 # a missing transcript are covered by the state TTL instead, and the
 # already-asked dedup is harmless — an exit response sends no hwip_ask, so it
 # never trips.
-[[ "$TEXT" =~ $EXIT_RE ]] && hwip_remote_clear "$MUTE_HASH"
+[[ "$TEXT" =~ $EXIT_RE ]] && hwip_remote_clear "$(hwip_remote_hash "$MUTE_HASH")"
 
 # ── Gate ─────────────────────────────────────────────────────────────────────
 # The decision lives in gate.sh (hwip_gate_decide) — a pure function shared,
@@ -355,7 +355,7 @@ SUMMARY="$TURN_TEXT"
 # it now: an exit marker still clears REMOTE, and a changed Push Signal re-runs
 # the gate — a late `skip` cancels the push, a late `high` raises its priority.
 if [ "$SUMMARY" != "$TEXT" ]; then
-    [[ "$SUMMARY" =~ $EXIT_RE ]] && hwip_remote_clear "$MUTE_HASH"
+    [[ "$SUMMARY" =~ $EXIT_RE ]] && hwip_remote_clear "$(hwip_remote_hash "$MUTE_HASH")"
     LATE_MARKER=""
     [[ "$SUMMARY" =~ $MARKER_RE ]] && LATE_MARKER="${BASH_REMATCH[1]}"
     if [ "$LATE_MARKER" != "$MARKER" ]; then
